@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, text, timestamp, integer, boolean, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, serial, varchar, text, uniqueIndex, index, timestamp, integer, boolean, pgEnum } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 export const userRoleEnum = pgEnum('user_role', ['admin', 'user', 'viewer']);
@@ -24,10 +24,16 @@ export const groups = pgTable('groups', {
 
 export const userGroups = pgTable('user_groups', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
-  groupId: integer('group_id').references(() => groups.id),
+  //Adicionei notnull nesses dois e onDelete 
+  userId: integer('user_id').notNull().references(() => users.id, {onDelete: 'cascade'}),
+  groupId: integer('group_id').notNull().references(() => groups.id, {onDelete: 'cascade'}),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+  // userID não poderá repetir o groupID (Usuário 1 no grupo X duas vezes)
+}, (table) => ({
+  uniqueUserGroup: uniqueIndex('user_group_unique').on(table.userId, table.groupId),
+  userIdIdx: index('user_id_idx').on(table.userId),
+  groupIdIdx: index('group_id_idx').on(table.groupId),
+}));
 
 export const products = pgTable('products', {
   id: serial('id').primaryKey(),

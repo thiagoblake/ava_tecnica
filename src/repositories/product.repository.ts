@@ -1,6 +1,6 @@
 import { db } from '../database/connection';
 import { products, groups } from '../database/schema';
-import { eq, sql } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 
 export class ProductRepository {
   async findAll() {
@@ -45,10 +45,10 @@ export class ProductRepository {
     await db.delete(products).where(eq(products.id, id));
   }
 
-  // PROBLEMA INTENCIONAL: SQL Injection potencial e falta de validação
+  
   async searchByName(searchTerm: string) {
-    const query = `SELECT * FROM products WHERE name LIKE '%${searchTerm}%'`;
-    return await db.execute(sql.raw(query));
+    //Eliminado a const query e instancio as funções que refere-se ao comando SQL, do construtor de SQL
+    return await db.select().from(products).where(like(products.name, `%${searchTerm}%`));
   }
 
   async findByGroup(groupId: number) {

@@ -1,6 +1,6 @@
 import { db } from '../database/connection';
-import { groups, userGroups, users } from '../database/schema';
-import { eq } from 'drizzle-orm';
+import { groups, userGroups, userRoleEnum, users } from '../database/schema';
+import { eq, inArray } from 'drizzle-orm';
 
 export class GroupRepository {
   async findAll() {
@@ -9,6 +9,13 @@ export class GroupRepository {
 
   async findById(id: number) {
     const result = await db.select().from(groups).where(eq(groups.id, id));
+    return result[0];
+  }
+  async findByName(name: string) {
+    const result = await db
+      .select()
+      .from(groups)
+      .where(eq(groups.name, name)); 
     return result[0];
   }
 
@@ -40,15 +47,20 @@ export class GroupRepository {
       .where(eq(userGroups.groupId, groupId));
 
     const userIds = userGroupRecords.map(ug => ug.userId);
+    //se os IDs for 0, então retorna uma lsita vazia
+    if (userIds.length === 0){
+      return [];
+    }   
+    //Boa pratica de colocar os campos que deseja retorno para não obter dado indevido
+    //Buscamos em apenas uma consulta
+    return await db.select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      active: users. active
+    }).from(users).where(inArray(users.id, userIds));
     
-    // PROBLEMA INTENCIONAL: N+1 Query Problem
-    const groupUsers = [];
-    for (const userId of userIds) {
-      const user = await db.select().from(users).where(eq(users.id, userId));
-      groupUsers.push(user[0]);
-    }
-    
-    return groupUsers;
   }
 }
 

@@ -1,11 +1,14 @@
 import { UserRepository } from '../repositories/user.repository';
 import bcrypt from 'bcryptjs';
+import { GroupRepository } from '../repositories/group.repository';
 
 export class UserService {
   private userRepository: UserRepository;
+  private groupRepository: GroupRepository; 
 
-  constructor() {
+  constructor() { //injetar dependencia group
     this.userRepository = new UserRepository();
+    this.groupRepository = new GroupRepository();
   }
 
   async getAllUsers() {
@@ -26,7 +29,12 @@ export class UserService {
     password: string;
     role?: string;
   }) {
-    // PROBLEMA INTENCIONAL: Falta validação de email duplicado antes de criar
+    // Validação se possui duplo email
+    const userExists = await this.userRepository.findByEmail(data.email);
+    if (userExists) {
+      throw new Error('Email already exists');
+    }
+
     const hashedPassword = await bcrypt.hash(data.password, 10);
     
     return await this.userRepository.create({
@@ -46,8 +54,14 @@ export class UserService {
     if (!user) {
       throw new Error('User not found');
     }
+    //Adição de validade se há email duplicado também no updadte
+    if (data.email && data.email !== user.email) {
+      const emailExists = await this.userRepository.findByEmail(data.email);
+      if (emailExists) {
+        throw new Error('Email already exists'); //mensagem de erro pode ser padronizada
+      }
+    }
 
-    // PROBLEMA INTENCIONAL: Permite atualizar senha sem hash
     if (data.password) {
       data.password = await bcrypt.hash(data.password, 10);
     }
@@ -56,21 +70,30 @@ export class UserService {
   }
 
   async deleteUser(id: number) {
-    // PROBLEMA INTENCIONAL: Não verifica se usuário existe antes de deletar
+    //Verifica se usuário existe antes de deletar
+    const user = await this.userRepository.findById(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
     await this.userRepository.delete(id);
   }
 
   async getUserGroups(userId: number) {
-    return await this.userRepository.getUserGroups(userId);
+   return await this.userRepository.getUserGroups(userId);
   }
 
   async addUserToGroup(userId: number, groupId: number) {
-    // PROBLEMA INTENCIONAL: Não valida se usuário ou grupo existem
-    return await this.userRepository.addUserToGroup(userId, groupId);
-  }
+  const user = await this.userRepository.findById(userId); 
+  if (!user) { throw new Error('User not found'); 
 
-  async removeUserFromGroup(userId: number, groupId: number) {
-    await this.userRepository.removeUserFromGroup(userId, groupId);
+   } 
+   const group = await this.groupRepository.findById(groupId); 
+   if (!group) { 
+    throw new Error('Group not found');  
   }
 }
 
+  async removeUserFromGroup(userId: number, groupId: number) {
+    await this.userRepository.removeUserFromGroup(userId, groupId);
+}
+}

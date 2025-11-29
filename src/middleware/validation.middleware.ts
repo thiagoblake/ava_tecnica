@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema } from 'zod';
+import { ZodSchema, ZodError } from 'zod';
 
 export const validate = (schema: ZodSchema) => {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -7,9 +7,19 @@ export const validate = (schema: ZodSchema) => {
       schema.parse(req.body);
       next();
     } catch (error: any) {
-      // PROBLEMA INTENCIONAL: Não trata adequadamente erros de validação
-      res.status(400).json({ error: 'Validation error' });
+      if (error instanceof ZodError) {
+        const formattedErrors = error.errors.map((err) => ({
+          field: err.path.join('.'),
+          message: err.message,
+        }));
+
+        return res.status(400).json({
+          error: 'Validation error',
+          details: formattedErrors,
+        });
+      }
+      
+      res.status(400).json({ error: 'Invalid request body' });
     }
   };
 };
-

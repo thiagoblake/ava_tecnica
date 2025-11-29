@@ -29,8 +29,19 @@ export class ProductService {
     stock: number;
     groupId?: number;
   }) {
-    // PROBLEMA INTENCIONAL: Não valida se grupo existe quando groupId é fornecido
-    // PROBLEMA INTENCIONAL: Não valida se price é negativo
+    if (data.price < 0) {
+      throw new Error('Price can not be negatve');
+    }
+    if (data.stock < 0) {
+      throw new Error('stock can not be negative');
+    }
+    if (data.groupId) {
+      const group = await this.groupRepository.findById(data.groupId);
+      if (!group) {
+        throw new Error('group not found');
+      }
+    }
+
     return await this.productRepository.create(data);
   }
 
@@ -46,7 +57,20 @@ export class ProductService {
       throw new Error('Product not found');
     }
 
-    // PROBLEMA INTENCIONAL: Permite atualizar estoque para negativo
+   if (data.price !== undefined && data.price < 0) {
+      throw new Error('price canot be negative');
+    }
+    if (data.stock !== undefined && data.stock < 0) {
+      throw new Error('stock canot be negative');
+    }
+
+    if (data.groupId) {
+       const group = await this.groupRepository.findById(data.groupId);
+       if (!group) {
+         throw new Error('group not found');
+       }
+    }
+
     return await this.productRepository.update(id, data);
   }
 

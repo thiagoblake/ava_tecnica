@@ -4,14 +4,30 @@ import { eq, and } from 'drizzle-orm';
 
 export class UserRepository {
   async findAll() {
-    return await db.select().from(users);
-  }
-
+    //selecionando o que deve ser retornado
+    return  await db.select({ 
+      id: users.id, 
+      name: users.name, 
+      email: users.email, 
+      role: users.role, 
+      active: users.active, 
+      createdAt: users.createdAt, }).from(users); 
+    }
+// Especificando o que deve ser retornado
   async findById(id: number) {
-    const result = await db.select().from(users).where(eq(users.id, id));
-    return result[0];
+   const result = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        active: users.active,
+        createdAt: users.createdAt,
+      }).from(users).where(eq(users.id, id)).limit(1);
+      //retorna o primeiro do array após encontrar o limite de 1
+    return result[0];  
   }
-
+  //precisa da hash
   async findByEmail(email: string) {
     const result = await db.select().from(users).where(eq(users.email, email));
     return result[0];
@@ -49,7 +65,13 @@ export class UserRepository {
         updatedAt: new Date(),
       })
       .where(eq(users.id, id))
-      .returning();
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        active: users.active,
+      });
     return result[0];
   }
 
