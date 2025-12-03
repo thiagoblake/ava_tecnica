@@ -29,6 +29,11 @@ export class ProductController {
 
   async createProduct(req: Request, res: Response) {
     try {
+      // FIX: Validação básica de Preço Negativo (Problema #5)
+      if (req.body.price !== undefined && req.body.price < 0) {
+        return res.status(400).json({ error: 'O preço não pode ser negativo.' });
+      }
+
       const product = await this.productService.createProduct(req.body);
       res.status(201).json(product);
     } catch (error: any) {
@@ -39,6 +44,12 @@ export class ProductController {
   async updateProduct(req: Request, res: Response) {
     try {
       const id = parseInt(req.params.id);
+
+      // FIX: Validação também na atualização
+      if (req.body.price !== undefined && req.body.price < 0) {
+        return res.status(400).json({ error: 'O preço não pode ser negativo.' });
+      }
+
       const product = await this.productService.updateProduct(id, req.body);
       res.json(product);
     } catch (error: any) {
@@ -58,8 +69,13 @@ export class ProductController {
 
   async searchProducts(req: Request, res: Response) {
     try {
-      // PROBLEMA INTENCIONAL: Não valida se searchTerm foi fornecido
       const { searchTerm } = req.query;
+
+      // FIX: Validação se o termo foi fornecido (Problema #4)
+      if (!searchTerm || typeof searchTerm !== 'string') {
+        return res.status(400).json({ error: 'O termo de busca (searchTerm) é obrigatório.' });
+      }
+
       const products = await this.productService.searchProducts(searchTerm as string);
       res.json(products);
     } catch (error: any) {
@@ -77,4 +93,3 @@ export class ProductController {
     }
   }
 }
-
