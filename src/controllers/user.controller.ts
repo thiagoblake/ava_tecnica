@@ -11,7 +11,11 @@ export class UserController {
   async getAllUsers(req: Request, res: Response) {
     try {
       const users = await this.userService.getAllUsers();
-      res.json(users);
+      const safeUsers = users.map((user: any) => {
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+      });
+      res.json(safeUsers);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -30,7 +34,8 @@ export class UserController {
   async createUser(req: Request, res: Response) {
     try {
       const user = await this.userService.createUser(req.body);
-      res.status(201).json(user);
+      const { password, ...userWithoutPassword } = user as any; 
+      res.status(201).json(userWithoutPassword);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -52,11 +57,12 @@ export class UserController {
       await this.userService.deleteUser(id);
       res.status(204).send();
     } catch (error: any) {
-      // PROBLEMA INTENCIONAL: Não trata adequadamente quando usuário não existe
+      if (error.message.includes('not found') || error.message.includes('não encontrado')) {
+         return res.status(404).json({ error: 'Usuário não encontrado' });
+      }
       res.status(500).json({ error: error.message });
     }
   }
-
   async getUserGroups(req: Request, res: Response) {
     try {
       const id = parseInt(req.params.id);

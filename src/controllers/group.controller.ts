@@ -29,6 +29,13 @@ export class GroupController {
 
   async createGroup(req: Request, res: Response) {
     try {
+      const { name } = req.body;
+
+      // FIX: Validação de nome obrigatório (Problema #7)
+      if (!name || name.trim() === '') {
+        return res.status(400).json({ error: 'O nome do grupo é obrigatório.' });
+      }
+
       const group = await this.groupService.createGroup(req.body);
       res.status(201).json(group);
     } catch (error: any) {
@@ -60,10 +67,16 @@ export class GroupController {
     try {
       const id = parseInt(req.params.id);
       const users = await this.groupService.getGroupUsers(id);
-      res.json(users);
+
+      // FIX: Remove senha da listagem de usuários do grupo (Problema #6)
+      const safeUsers = users.map((user: any) => {
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+      });
+
+      res.json(safeUsers);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   }
 }
-
