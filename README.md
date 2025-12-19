@@ -47,6 +47,15 @@ npm run db:seed
 ```bash
 npm run dev
 ```
+## 🧪 Como Testar
+
+Para facilitar a validação dos endpoints e a correção dos bugs, foi incluído o arquivo `requests.http` na raiz do projeto.
+
+Recomenda-se o uso da extensão **REST Client** para VS Code:
+
+1. Instale a extensão "REST Client" (humao.rest-client).
+2. Abra o arquivo `requests.http`.
+3. Clique no botão **Send Request** (que aparece acima de cada rota) para testar a API diretamente no editor.
 
 ## 📚 Estrutura do Projeto
 
@@ -68,6 +77,7 @@ src/
 - `GET /api/users/:id` - Busca usuário por ID
 - `POST /api/users` - Cria novo usuário
 - `PUT /api/users/:id` - Atualiza usuário
+- `PATCH /api/users/:id/role` - Atualiza a Role do usuario
 - `DELETE /api/users/:id` - Remove usuário
 - `GET /api/users/:id/groups` - Lista grupos do usuário
 - `POST /api/users/:id/groups` - Adiciona usuário a grupo

@@ -21,7 +21,7 @@ export class UserRepository {
     name: string;
     email: string;
     password: string;
-    role?: string;
+    role?: 'admin' | 'user' | 'viewer';
   }) {
     const result = await db
       .insert(users)
@@ -29,7 +29,7 @@ export class UserRepository {
         name: data.name,
         email: data.email,
         password: data.password,
-        role: data.role as any,
+        ...(data.role ? { role: data.role } : {}),
       })
       .returning();
     return result[0];
@@ -39,7 +39,7 @@ export class UserRepository {
     name: string;
     email: string;
     password: string;
-    role: string;
+    role: 'admin' | 'user' | 'viewer';
     active: boolean;
   }>) {
     const result = await db
@@ -73,7 +73,15 @@ export class UserRepository {
   }
 
   async removeUserFromGroup(userId: number, groupId: number) {
-    // PROBLEMA INTENCIONAL: Não verifica se a relação existe antes de deletar
+    const relation = await db
+      .select()
+      .from(userGroups)
+      .where(and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)));
+    
+    if (!relation.length) {
+      throw new Error('User is not in this group');
+    }
+
     await db
       .delete(userGroups)
       .where(and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)));
