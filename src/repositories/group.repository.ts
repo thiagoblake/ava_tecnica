@@ -1,6 +1,6 @@
-import { db } from '../database/connection';
-import { groups, userGroups, users } from '../database/schema';
-import { eq } from 'drizzle-orm';
+import { db } from "../database/connection";
+import { groups, userGroups, users } from "../database/schema";
+import { eq } from "drizzle-orm";
 
 export class GroupRepository {
   async findAll() {
@@ -12,12 +12,20 @@ export class GroupRepository {
     return result[0];
   }
 
+    async findByName(name: string) {
+    const result = await db.select().from(groups).where(eq(groups.name, name));
+    return result[0];
+  }
+
   async create(data: { name: string; description?: string }) {
     const result = await db.insert(groups).values(data).returning();
     return result[0];
   }
 
-  async update(id: number, data: Partial<{ name: string; description: string }>) {
+  async update(
+    id: number,
+    data: Partial<{ name: string; description: string }>,
+  ) {
     const result = await db
       .update(groups)
       .set({
@@ -34,21 +42,16 @@ export class GroupRepository {
   }
 
   async getGroupUsers(groupId: number) {
-    const userGroupRecords = await db
-      .select()
-      .from(userGroups)
+    const groupUsers = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      })
+      .from(users)
+      .innerJoin(userGroups, eq(users.id, userGroups.userId))
       .where(eq(userGroups.groupId, groupId));
 
-    const userIds = userGroupRecords.map(ug => ug.userId);
-    
-    // PROBLEMA INTENCIONAL: N+1 Query Problem
-    const groupUsers = [];
-    for (const userId of userIds) {
-      const user = await db.select().from(users).where(eq(users.id, userId));
-      groupUsers.push(user[0]);
-    }
-    
     return groupUsers;
   }
 }
-

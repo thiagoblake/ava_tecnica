@@ -1,5 +1,5 @@
-import { Request, Response } from 'express';
-import { GroupService } from '../services/group.service';
+import { Request, Response } from "express";
+import { GroupService } from "../services/group.service";
 
 export class GroupController {
   private groupService: GroupService;
@@ -49,10 +49,27 @@ export class GroupController {
   async deleteGroup(req: Request, res: Response) {
     try {
       const id = parseInt(req.params.id);
+
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID do grupo inválido" });
+      }
+
+      const group = await this.groupService.getGroupById(id);
+
+      if (!group) {
+        return res
+          .status(404)
+          .json({ error: "Grupo não encontrado para exclusão" });
+      }
+
       await this.groupService.deleteGroup(id);
-      res.status(204).send();
+
+      return res.status(200).json({
+        message: `Grupo '${group.name}' (ID: ${id}) foi deletado com sucesso.`,
+      });
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      const status = error.statusCode || 500;
+      return res.status(status).json({ error: error.message });
     }
   }
 
@@ -66,4 +83,3 @@ export class GroupController {
     }
   }
 }
-

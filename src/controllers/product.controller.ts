@@ -1,5 +1,5 @@
-import { Request, Response } from 'express';
-import { ProductService } from '../services/product.service';
+import { Request, Response } from "express";
+import { ProductService } from "../services/product.service";
 
 export class ProductController {
   private productService: ProductService;
@@ -49,22 +49,44 @@ export class ProductController {
   async deleteProduct(req: Request, res: Response) {
     try {
       const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID do produto inválido" });
+      }
+
+      const product = await this.productService.getProductById(id);
+
+      if (!product) {
+        return res
+          .status(404)
+          .json({ error: "Produto não encontrado para exclusão" });
+      }
+
       await this.productService.deleteProduct(id);
-      res.status(204).send();
+
+      return res.status(200).json({
+        message: `Produto '${product.name}' (ID: ${id}) foi deletado com sucesso.`,
+      });
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      const status = error.statusCode || 500;
+      return res.status(status).json({ error: error.message });
     }
   }
 
   async searchProducts(req: Request, res: Response) {
-    try {
-      // PROBLEMA INTENCIONAL: Não valida se searchTerm foi fornecido
-      const { searchTerm } = req.query;
-      const products = await this.productService.searchProducts(searchTerm as string);
-      res.json(products);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+    const { searchTerm } = req.query;
+
+    if (!searchTerm) {
+      const error = new Error(
+        'O parâmetro de busca "searchTerm" é obrigatório.',
+      ) as any;
+      error.statusCode = 400;
+      throw error;
     }
+
+    const products = await this.productService.searchProducts(
+      searchTerm as string,
+    );
+    return res.json(products);
   }
 
   async getProductsByGroup(req: Request, res: Response) {
@@ -77,4 +99,3 @@ export class ProductController {
     }
   }
 }
-
