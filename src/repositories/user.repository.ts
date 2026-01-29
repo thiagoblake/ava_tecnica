@@ -1,6 +1,6 @@
-import { db } from '../database/connection';
-import { users, userGroups, groups } from '../database/schema';
-import { eq, and } from 'drizzle-orm';
+import { db } from "../database/connection";
+import { users, userGroups, groups } from "../database/schema";
+import { eq, and } from "drizzle-orm";
 
 export class UserRepository {
   async findAll() {
@@ -35,13 +35,7 @@ export class UserRepository {
     return result[0];
   }
 
-  async update(id: number, data: Partial<{
-    name: string;
-    email: string;
-    password: string;
-    role: string;
-    active: boolean;
-  }>) {
+  async update(id: number, data: Partial<typeof users.$inferInsert>) {
     const result = await db
       .update(users)
       .set({
@@ -49,7 +43,15 @@ export class UserRepository {
         updatedAt: new Date(),
       })
       .where(eq(users.id, id))
-      .returning();
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        active: users.active,
+        updatedAt: users.updatedAt,
+      });
+
     return result[0];
   }
 
@@ -72,11 +74,35 @@ export class UserRepository {
     return result[0];
   }
 
+  async isUserInGroup(userId: number, groupId: number): Promise<boolean> {
+    const relation = await db
+      .select()
+      .from(userGroups)
+      .where(
+        and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)),
+      )
+      .limit(1);
+
+    return relation.length > 0;
+  }
+
   async removeUserFromGroup(userId: number, groupId: number) {
-    // PROBLEMA INTENCIONAL: Não verifica se a relação existe antes de deletar
+    const existing = await db
+      .select()
+      .from(userGroups)
+      .where(
+        and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)),
+      )
+      .limit(1);
+
+    if (existing.length === 0) {
+      throw new Error("Usuário não é membro deste grupo");
+    }
+
     await db
       .delete(userGroups)
-      .where(and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)));
+      .where(
+        and(eq(userGroups.userId, userId), eq(userGroups.groupId, groupId)),
+      );
   }
 }
-

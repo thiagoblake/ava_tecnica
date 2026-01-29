@@ -14,7 +14,7 @@ router.delete('/:id', userController.deleteUser.bind(userController));
 
 router.get('/:id/groups', userController.getUserGroups.bind(userController));
 router.post('/:id/groups', userController.addUserToGroup.bind(userController));
-router.delete('/:id/groups', userController.removeUserFromGroup.bind(userController));
+router.delete('/:userId/groups/:groupId', userController.removeUserFromGroup.bind(userController));
 
 export default router;
 

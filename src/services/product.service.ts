@@ -1,5 +1,5 @@
-import { ProductRepository } from '../repositories/product.repository';
-import { GroupRepository } from '../repositories/group.repository';
+import { GroupRepository } from "../repositories/group.repository";
+import { ProductRepository } from "../repositories/product.repository";
 
 export class ProductService {
   private productRepository: ProductRepository;
@@ -17,7 +17,7 @@ export class ProductService {
   async getProductById(id: number) {
     const product = await this.productRepository.findById(id);
     if (!product) {
-      throw new Error('Product not found');
+      throw new Error("Produto não encontrado");
     }
     return product;
   }
@@ -29,24 +29,70 @@ export class ProductService {
     stock: number;
     groupId?: number;
   }) {
-    // PROBLEMA INTENCIONAL: Não valida se grupo existe quando groupId é fornecido
-    // PROBLEMA INTENCIONAL: Não valida se price é negativo
+    if (data.price < 0 || data.stock < 0) {
+      const error = new Error(
+        "O preço e o estoque não podem ser valores negativos",
+      ) as any;
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (data.groupId) {
+      const groupExists = await this.groupRepository.findById(data.groupId);
+
+      if (!groupExists) {
+        const error = new Error(
+          `O grupo com ID ${data.groupId} não existe`,
+        ) as any;
+        error.statusCode = 404;
+        throw error;
+      }
+    }
+
     return await this.productRepository.create(data);
   }
 
-  async updateProduct(id: number, data: Partial<{
-    name: string;
-    description: string;
-    price: number;
-    stock: number;
-    groupId: number;
-  }>) {
+  async updateProduct(
+    id: number,
+    data: Partial<{
+      name: string;
+      description: string;
+      price: number;
+      stock: number;
+      groupId: number;
+    }>,
+  ) {
     const product = await this.productRepository.findById(id);
+
     if (!product) {
-      throw new Error('Product not found');
+      const error = new Error("Produto não encontrado") as any;
+      error.statusCode = 404;
+      throw error;
     }
 
-    // PROBLEMA INTENCIONAL: Permite atualizar estoque para negativo
+    if (data.stock !== undefined && data.stock < 0) {
+      const error = new Error(
+        "O estoque não pode ser reduzido para um valor negativo",
+      ) as any;
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (data.price !== undefined && data.price < 0) {
+      const error = new Error("O preço não pode ser um valor negativo") as any;
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (data.groupId) {
+      const groupExists = await this.groupRepository.findById(data.groupId);
+      if (!groupExists) {
+        const error = new Error("O novo grupo informado não existe") as any;
+        error.statusCode = 404;
+        throw error;
+      }
+    }
+
     return await this.productRepository.update(id, data);
   }
 
@@ -54,13 +100,16 @@ export class ProductService {
     await this.productRepository.delete(id);
   }
 
-  async searchProducts(searchTerm: string) {
-    // PROBLEMA INTENCIONAL: Usa método com SQL injection potencial
-    return await this.productRepository.searchByName(searchTerm);
+async searchProducts(searchTerm: string) {
+  const sanitizedTerm = searchTerm.trim();
+
+  if (!sanitizedTerm) {
+    return [];
   }
 
+  return await this.productRepository.searchByName(sanitizedTerm);
+}
   async getProductsByGroup(groupId: number) {
     return await this.productRepository.findByGroup(groupId);
   }
 }
-

@@ -1,6 +1,6 @@
-import { db } from '../database/connection';
-import { products, groups } from '../database/schema';
-import { eq, sql } from 'drizzle-orm';
+import { eq, ilike, sql } from "drizzle-orm";
+import { db } from "../database/connection";
+import { products } from "../database/schema";
 
 export class ProductRepository {
   async findAll() {
@@ -23,13 +23,16 @@ export class ProductRepository {
     return result[0];
   }
 
-  async update(id: number, data: Partial<{
-    name: string;
-    description: string;
-    price: number;
-    stock: number;
-    groupId: number;
-  }>) {
+  async update(
+    id: number,
+    data: Partial<{
+      name: string;
+      description: string;
+      price: number;
+      stock: number;
+      groupId: number;
+    }>,
+  ) {
     const result = await db
       .update(products)
       .set({
@@ -45,10 +48,11 @@ export class ProductRepository {
     await db.delete(products).where(eq(products.id, id));
   }
 
-  // PROBLEMA INTENCIONAL: SQL Injection potencial e falta de validação
   async searchByName(searchTerm: string) {
-    const query = `SELECT * FROM products WHERE name LIKE '%${searchTerm}%'`;
-    return await db.execute(sql.raw(query));
+    return await db
+      .select()
+      .from(products)
+      .where(ilike(products.name, `%${searchTerm}%`));
   }
 
   async findByGroup(groupId: number) {
@@ -58,4 +62,3 @@ export class ProductRepository {
       .where(eq(products.groupId, groupId));
   }
 }
-

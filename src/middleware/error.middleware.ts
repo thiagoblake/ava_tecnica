@@ -1,16 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
 
 export const errorHandler = (
-  err: Error,
+  err: any,
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
-  // PROBLEMA INTENCIONAL: Expõe detalhes do erro em produção
-  console.error(err);
-  res.status(500).json({
-    error: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+
+  console.error(' [ERROR LOG]:', err);
+
+  const statusCode = err.statusCode || 500;
+
+  const message = statusCode === 500 ? 'Internal server error' : err.message;
+
+  return res.status(statusCode).json({
+    status: 'error',
+    message: message,
+    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 };
-
